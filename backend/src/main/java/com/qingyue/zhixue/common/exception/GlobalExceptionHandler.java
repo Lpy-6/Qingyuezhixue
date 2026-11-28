@@ -26,10 +26,16 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BizException.class)
-    public ResponseEntity<R<Void>> handleBiz(BizException e) {
-        return ResponseEntity
-                .status(e.getErrorCode().getHttpStatus())
-                .body(R.fail(e.getErrorCode().getCode(), e.getMessage(), e.getFieldErrors()));
+    public ResponseEntity<R<Object>> handleBiz(BizException e) {
+        R<Object> body;
+        if (e.getFileErrors() != null) {
+            body = R.failImport(e.getErrorCode().getCode(), e.getMessage(), e.getFileErrors());
+        } else if (e.getData() != null) {
+            body = R.failWith(e.getErrorCode().getCode(), e.getMessage(), e.getData());
+        } else {
+            body = R.fail(e.getErrorCode().getCode(), e.getMessage(), e.getFieldErrors());
+        }
+        return ResponseEntity.status(e.getErrorCode().getHttpStatus()).body(body);
     }
 
     /** 参数校验失败：字段级全量返回（需求 16.1） */
