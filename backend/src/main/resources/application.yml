@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: qingyue-zhixue
+  profiles:
+    active: dev
+  jackson:
+    # database-rules 3.5：UTC 存储，展示层按 Asia/Shanghai 转换
+    time-zone: UTC
+    date-format: yyyy-MM-dd HH:mm:ss
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 20MB
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      # 全站逻辑删除（D8）；唯一索引含 delete_flag 的释放策略（D3-4）由应用层实现
+      logic-delete-field: deleteFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  # A-M07 重置密码用的默认密码（照云枢 Q9 口径；生产环境应通过环境变量覆盖为强值）
+  default-password: ${APP_DEFAULT_PASSWORD:Qingyue@2026}
+
+server:
+  port: 8080

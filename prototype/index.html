@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>轻悦智学平台 · 交互原型</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, #1f2b4d 0%, #324a8f 55%, #4f7cff 130%);
+      color: #fff; padding: 30px 16px;
+    }
+    .logo { width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; margin-bottom: 18px; }
+    h1 { font-size: 26px; letter-spacing: 1px; }
+    .sub { opacity: .78; font-size: 13.5px; margin: 8px 0 34px; text-align: center; line-height: 1.7; }
+    .cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+    a.card {
+      width: 300px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22);
+      border-radius: 16px; padding: 26px 24px; color: #fff; text-decoration: none; transition: .18s;
+    }
+    a.card:hover { transform: translateY(-4px); background: rgba(255,255,255,.16); box-shadow: 0 16px 40px rgba(8,14,35,.35); }
+    a.card .t { font-size: 18px; font-weight: 700; }
+    a.card .d { font-size: 12.5px; opacity: .8; margin-top: 8px; line-height: 1.7; }
+    a.card .go { margin-top: 16px; font-size: 13px; font-weight: 600; color: #ffd98a; }
+    .tips { margin-top: 36px; max-width: 660px; background: rgba(15,22,40,.35); border-radius: 12px; padding: 14px 18px; font-size: 12px; opacity: .85; line-height: 1.9; }
+  </style>
+</head>
+<body>
+  <div class="logo">轻</div>
+  <h1>轻悦智学平台 · 交互原型</h1>
+  <div class="sub">学员端（桌面端） + 管理后台（仅 PC） · 纯前端交互原型，无服务端，数据为本地模拟</div>
+  <div class="cards">
+    <a class="card" href="student/index.html">
+      <div class="t">学员端（桌面）</div>
+      <div class="d">第三方登录 · 云枢版首页（Hero 数据/快速开始/热门阶段/页脚）· 学科→路线→课程与已学勾选 · 顺序/随机练习（答题卡/计时器/快捷键/本地存档）· 错题本筛选与批量 · 专项重练 · AI 面试（语音作答/播报/打字机/网络状态）· 报告与重新生成 · 个人中心（邮箱/性别/第三方绑定）</div>
+      <div class="go">进入学员端（演示账号 13800008000 / 123456）→</div>
+    </a>
+    <a class="card" href="admin/index.html">
+      <div class="t">管理后台（PC）</div>
+      <div class="d">数据看板 · 学科管理 · B站课程库（批量导入）· 学习路线管理 · 题库五状态审核流 · 面试题库（topic 词表/Markdown 导入）· 知识点树 · 面试模板 · 维度字典 · 学员管理（批量删除/重置密码）· 用户/角色管理（权限树）· 操作日志（清空）· 系统设置</div>
+      <div class="go">进入后台（admin 超管 / audit1 审核 / ops1 运营 / teacher1 老师，密码 123456）→</div>
+    </a>
+  </div>
+  <div class="tips">
+    原型只演示交互设计与信息架构，不包含服务端逻辑；验证码任意 6 位、判分与配额均为本地模拟。<br>
+    已按第 34 轮合并反转落实：题目五状态审核流、独立学习路线、四预置角色 + 权限树、topic 词表、语音作答与播报、第三方登录、批量操作、系统设置、报告重新生成、重置学员密码、学员删除、首页 Hero 与热门阶段等；保留轻悦独有（知识点树、维度字典、模板、追问、补生成、发起流水、专项重练、跟进备注、可点击推荐、多选无半分、同模板趋势）。
+  </div>
+</body>
+</html>

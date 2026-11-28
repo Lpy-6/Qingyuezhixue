@@ -1,0 +1,100 @@
+# 本地与生产同构的基础设施编排（对应 docs/design/02.整体架构设计.md D19）
+# 使用方式：
+#   1. 复制 env/.env.example 为本目录下的 .env，并修改密码等敏感项
+#   2. 在本目录执行：docker compose up -d
+#   3. 首次启动 MySQL 会自动执行 ../scripts/sql/schema.sql 完成建库建表
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: qingyue-mysql
+    restart: unless-stopped
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-qingyue_zhixue}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # database-rules 3.5：时间字段统一 UTC 存储，展示层按 Asia/Shanghai 转换
+      - --default-time-zone=+00:00
+      - --lower_case_table_names=1
+      - --max_connections=500
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # 首次启动自动执行 schema.sql 建库建表（目录内脚本按文件名顺序执行，只执行一次）
+      - ../scripts/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - qingyue-net
+
+  redis:
+    image: redis:7.2
+    container_name: qingyue-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    # 令牌快照/验证码/配额计数均为可重建数据，AOF 每 1 秒刷盘兼顾性能与安全
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - qingyue-net
+
+  # 对象存储（D16 调整）：MinIO 官方镜像已于 2025 年从 Docker Hub/quay 全渠道下架，
+  # 改用 RustFS —— 开源 S3 兼容协议，后端按 S3 SDK 接入，后续切云 OSS 路径不变
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: qingyue-rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"      # S3 API（后端 StorageService 连接此端口）
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"  # Web 控制台：http://localhost:9001/rustfs/console
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ROOT_USER}
+      RUSTFS_SECRET_KEY: ${RUSTFS_ROOT_PASSWORD}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+    command: ["server", "--console-enable", "/data"]
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - qingyue-net
+
+volumes:
+  mysql_data:
+  redis_data:
+  rustfs_data:
+
+networks:
+  qingyue-net:
+    driver: bridge

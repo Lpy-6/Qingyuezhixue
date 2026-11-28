@@ -1,0 +1,48 @@
+# ================= 依赖 =================
+node_modules/
+
+# ================= 前端构建产物 =================
+dist/
+# TS 增量编译缓存
+*.tsbuildinfo
+# tsc 从 vite.config.ts 误生成的编译残留
+vite.config.js
+vite.config.d.ts
+# 测试覆盖率报告
+coverage/
+
+# ================= Java/Maven 构建产物 =================
+target/
+*.class
+*.jar
+
+# ================= 内置工具链 =================
+# 本地构建依赖（JDK 21 发行版，约 330MB，各机器自备，见 toolchains.xml）
+tools/
+
+# ================= 环境变量与密钥 =================
+# deploy/.env 含 MySQL/Redis/RustFS 真实密码，禁止入库（模板 deploy/env/.env.example 保留）
+deploy/.env
+# 前端本地私有 env（.env.development / .env.production 为非敏感路由配置，允许提交）
+.env.local
+.env.*.local
+
+# ================= 运行时数据 =================
+# 运行时下载缓存与日志导出（含 *.downloading 半成品、CSV 操作日志导出）
+project/
+# 静态原型临时目录
+prototype/.tmp/
+
+# ================= 日志 =================
+logs/
+*.log
+
+# ================= IDE =================
+.idea/
+.vscode/
+*.iml
+
+# ================= 操作系统 =================
+.DS_Store
+Thumbs.db
+desktop.ini

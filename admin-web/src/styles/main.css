@@ -1,0 +1,54 @@
+/* 轻悦智学 · 管理后台全局样式（薄荷清新色系，对齐 prototype 布局基线） */
+:root {
+  --primary: #14b8a6;
+  --primary-deep: #0d9488;
+  --primary-soft: #e7f8f4;
+  --bg: #f2f8f6;
+  --card: #fff;
+  --text: #1c2b28;
+  --muted: #6b7f7a;
+  --line: #e3efe9;
+  --good: #16a34a;
+  --mid: #d97706;
+  --bad: #dc2626;
+  --radius: 12px;
+  --side-w: 224px;
+  --top-h: 56px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Element Plus 管理端主题适配（薄荷色阶，保证 hover/浅底全部跟随主色） */
+:root {
+  --el-color-primary: var(--primary);
+  --el-color-primary-dark-2: #0e9384;
+  --el-color-primary-light-3: #43c6b7;
+  --el-color-primary-light-5: #83d9cd;
+  --el-color-primary-light-7: #b9e9e2;
+  --el-color-primary-light-8: #d4f1ec;
+  --el-color-primary-light-9: #eaf8f5;
+  --el-border-radius-base: 6px;
+}

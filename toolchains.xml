@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<toolchains xmlns="http://maven.apache.org/TOOLCHAINS/1.1.0"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="http://maven.apache.org/TOOLCHAINS/1.1.0 https://maven.apache.org/xsd/toolchains-1.1.0.xsd">
+  <!-- 轻悦智学：JDK 27 上 Lombok 不可用，编译固定使用项目内置 JDK 21（tools/jdk-21.0.13+9）。
+       构建命令：mvn -t ../toolchains.xml compile（在 backend 目录下执行） -->
+  <toolchain>
+    <type>jdk</type>
+    <provides>
+      <version>21</version>
+    </provides>
+    <configuration>
+      <jdkHome>D:/All_projext/轻悦智学平台/tools/jdk-21.0.13+9</jdkHome>
+    </configuration>
+  </toolchain>
+</toolchains>
