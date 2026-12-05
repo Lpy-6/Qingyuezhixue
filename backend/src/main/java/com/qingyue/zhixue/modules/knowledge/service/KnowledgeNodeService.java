@@ -146,9 +146,13 @@ public class KnowledgeNodeService {
     private void requireNameFree(Long subjectId, Long parentId, String name, Long excludeId) {
         LambdaQueryWrapper<KnowledgeNode> wrapper = new LambdaQueryWrapper<KnowledgeNode>()
                 .eq(KnowledgeNode::getSubjectId, subjectId)
-                .eq(parentId == null, KnowledgeNode::getParentId, null)
-                .eq(parentId != null, KnowledgeNode::getParentId, parentId)
                 .eq(KnowledgeNode::getName, name);
+        // parent_id 可空列：null 须用 IS NULL 匹配（eq null 生成的 "= NULL" 恒 false，预检会失效）
+        if (parentId == null) {
+            wrapper.isNull(KnowledgeNode::getParentId);
+        } else {
+            wrapper.eq(KnowledgeNode::getParentId, parentId);
+        }
         if (excludeId != null) {
             wrapper.ne(KnowledgeNode::getId, excludeId);
         }

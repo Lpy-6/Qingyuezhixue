@@ -309,8 +309,7 @@
     <el-dialog v-model="importVisible" title="Excel 批量导入题目" width="680px">
       <div class="import-note">
         <b>两段式导入：</b>① 选择 Excel 文件解析预览（逐行校验）→ ② 确认后<b>单事务全量入库</b>（状态=待审核）。
-        表头：题目 / 阶段 / 类型 / 难度 / 选项A~D / 正确答案 / 解析 / 知识点（可选）。
-        简答题需在页面录入（页面可填写得分点）。
+        表头：题目 / 阶段 / 类型 / 难度 / 选项A~D / 正确答案 / 解析 / 得分点（简答必填，≥2，换行或；分隔）/ 知识点（可选）。
       </div>
       <input ref="fileInput" type="file" accept=".xlsx,.xls" class="file-input" @change="onFileChange" />
       <div class="row mt12">

@@ -72,12 +72,19 @@ public class QuestionService {
     private static final int IMPORT_MAX_ROWS = 500;
     private static final long EXPORT_MAX_ROWS = 10000;
     private static final String IMPORT_PREVIEW_KEY = "import:preview:question:";
+    /** 导入表头别名归一：同义列名兼容（题干→题目、分类→阶段、题型→类型） */
+    private static final Map<String, String> IMPORT_HEADER_ALIASES = Map.of(
+            "题干", "题目",
+            "分类", "阶段",
+            "题型", "类型",
+            "评分点", "得分点");
     private static final Duration IMPORT_PREVIEW_TTL = Duration.ofMinutes(30);
 
     private static final Pattern OPTION_KEY_PATTERN = Pattern.compile("^[A-H]$");
     private static final Pattern KNOWLEDGE_SPLIT_PATTERN = Pattern.compile("[,，;；]");
     private static final Set<String> JUDGE_TRUE = Set.of("正确", "对", "是", "1", "T", "TRUE", "true");
     private static final Set<String> JUDGE_FALSE = Set.of("错误", "错", "否", "0", "F", "FALSE", "false");
+    private static final Pattern SCORING_SPLIT_PATTERN = Pattern.compile("[\\r\\n;；|｜]+");
 
     private final QuestionMapper questionMapper;
     private final QuestionOptionMapper questionOptionMapper;
@@ -426,16 +433,7 @@ public class QuestionService {
     /** A-Q12 Excel 导入两段式①：逐行校验（30005 + fileErrors）；成功 → 预览摘要 + token */
     @Transactional(readOnly = true)
     public QuestionImportModels.PreviewResult importPreview(MultipartFile file) {
-        List<QuestionImportModels.ExcelRow> rows;
-        try {
-            rows = EasyExcel.read(file.getInputStream())
-                    .head(QuestionImportModels.ExcelRow.class)
-                    .sheet()
-                    .doReadSync();
-        } catch (IOException | RuntimeException e) {
-            log.warn("题库导入 Excel 解析失败: {}", e.getMessage());
-            throw new BizException(ErrorCode.IMPORT_CHECK_FAILED, "Excel 解析失败，请使用导入模板填写");
-        }
+        List<QuestionImportModels.ExcelRow> rows = readImportRows(file);
         if (rows.isEmpty()) {
             throw new BizException(ErrorCode.IMPORT_CHECK_FAILED, "未读取到数据行，请检查表头与数据");
         }
@@ -488,9 +486,17 @@ public class QuestionService {
                     }
                 }
             }
+            List<String> scoringPoints = null;
             if (error == null && type == TYPE_ESSAY) {
-                // 导入表无得分点列；简答须带得分点 ≥2（结论 34），故简答题请在页面录入
-                error = new FileItemError(rowNo, "类型", "简答题需在页面录入（页面可填写得分点）");
+                // 简答：参考答案必填，得分点 ≥2（与页面录入同一规则，结论 34）
+                if (trimToNull(row.getCorrectAnswer()) == null) {
+                    error = new FileItemError(rowNo, "正确答案", "简答题须填写参考答案");
+                } else {
+                    scoringPoints = parseScoringPoints(row.getScoringPoints());
+                    if (scoringPoints.size() < 2) {
+                        error = new FileItemError(rowNo, "得分点", "简答题得分点至少 2 个（换行或；分隔）");
+                    }
+                }
             }
             List<QuestionImportModels.OptionPayload> options = null;
             if (error == null && (type == TYPE_SINGLE || type == TYPE_MULTIPLE)) {
@@ -505,6 +511,9 @@ public class QuestionService {
                 if (answer == null) {
                     error = new FileItemError(rowNo, "正确答案", "判断题正确答案须为「正确」或「错误」");
                 }
+            }
+            if (error == null && type == TYPE_ESSAY) {
+                answer = trimToNull(row.getCorrectAnswer());
             }
             List<Long> nodeIds = null;
             if (error == null) {
@@ -522,13 +531,95 @@ public class QuestionService {
             }
             validRows.add(new QuestionImportModels.ImportRow(rowNo, stage.stageId(), stage.stageName(),
                     type, difficulty == null ? DIFFICULTY_DEFAULT : difficulty, content, options,
-                    answer, trimToNull(row.getAnalysis()), nodeIds));
+                    answer, trimToNull(row.getAnalysis()), nodeIds, scoringPoints));
         }
 
         String token = UUID.randomUUID().toString().replace("-", "");
         savePreviewPayload(validRows, token);
         return new QuestionImportModels.PreviewResult(rows.size(), validRows.size(), invalidRows.size(),
                 validRows, invalidRows, token);
+    }
+
+    /**
+     * A-Q12 读取原始行并按别名归一表头映射为 ExcelRow。
+     * 无 head 模式读出全表：首行表头去空白后归一同义列名，再按列号映射；
+     * 模板外多余列（如选项E/F）自然忽略；行号语义与原 head 映射一致（数据行从 1 计）。
+     */
+    private List<QuestionImportModels.ExcelRow> readImportRows(MultipartFile file) {
+        List<Map<Integer, String>> rawRows;
+        try {
+            rawRows = EasyExcel.read(file.getInputStream()).sheet().headRowNumber(0).doReadSync();
+        } catch (IOException | RuntimeException e) {
+            log.warn("题库导入 Excel 解析失败: {}", e.getMessage());
+            throw new BizException(ErrorCode.IMPORT_CHECK_FAILED, "Excel 解析失败，请使用导入模板填写");
+        }
+        if (rawRows.isEmpty()) {
+            throw new BizException(ErrorCode.IMPORT_CHECK_FAILED, "未读取到数据行，请检查表头与数据");
+        }
+        Map<String, Integer> columnIndexes = new HashMap<>();
+        for (Map.Entry<Integer, String> entry : rawRows.get(0).entrySet()) {
+            String name = normalizeImportHeader(entry.getValue());
+            if (!name.isEmpty()) {
+                columnIndexes.putIfAbsent(name, entry.getKey());
+            }
+        }
+        List<String> missing = List.of("题目", "阶段", "类型").stream()
+                .filter(column -> !columnIndexes.containsKey(column)).toList();
+        if (!missing.isEmpty()) {
+            throw new BizException(ErrorCode.IMPORT_CHECK_FAILED,
+                    "缺少必需列：" + String.join("、", missing) + "（题干/分类/题型 可作同义列名）");
+        }
+        List<QuestionImportModels.ExcelRow> rows = new ArrayList<>();
+        for (int i = 1; i < rawRows.size(); i++) {
+            Map<Integer, String> raw = rawRows.get(i);
+            QuestionImportModels.ExcelRow row = new QuestionImportModels.ExcelRow();
+            row.setContent(importCell(raw, columnIndexes, "题目"));
+            row.setStage(importCell(raw, columnIndexes, "阶段"));
+            row.setType(importCell(raw, columnIndexes, "类型"));
+            row.setDifficulty(importCell(raw, columnIndexes, "难度"));
+            row.setOptionA(importCell(raw, columnIndexes, "选项A"));
+            row.setOptionB(importCell(raw, columnIndexes, "选项B"));
+            row.setOptionC(importCell(raw, columnIndexes, "选项C"));
+            row.setOptionD(importCell(raw, columnIndexes, "选项D"));
+            row.setCorrectAnswer(importCell(raw, columnIndexes, "正确答案"));
+            row.setAnalysis(importCell(raw, columnIndexes, "解析"));
+            row.setScoringPoints(importCell(raw, columnIndexes, "得分点"));
+            row.setKnowledgePoints(importCell(raw, columnIndexes, "知识点"));
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /** 表头归一：去全部空白（含全角空格）后套用别名映射 */
+    private static String normalizeImportHeader(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String name = raw.replaceAll("[\\s\\u3000]+", "");
+        return IMPORT_HEADER_ALIASES.getOrDefault(name, name);
+    }
+
+    /** 得分点解析：换行、分号或竖线分隔；去空去重，最多保留 10 个 */
+    private static List<String> parseScoringPoints(String text) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+        return SCORING_SPLIT_PATTERN.splitAsStream(text)
+                .map(String::trim)
+                .filter(part -> !part.isEmpty())
+                .distinct()
+                .limit(10)
+                .toList();
+    }
+
+    /** 按标准列名取单元格；空白视为空 */
+    private static String importCell(Map<Integer, String> raw, Map<String, Integer> columnIndexes, String column) {
+        Integer index = columnIndexes.get(column);
+        if (index == null) {
+            return null;
+        }
+        String value = raw.get(index);
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     /** A-Q13 两段式②：单事务全量成功或回滚（X7）；入库状态=3 待审核；token 失效 → 10003 */
@@ -548,7 +639,7 @@ public class QuestionService {
             question.setDifficulty(row.difficulty());
             question.setContent(row.content());
             question.setAnswer(row.answer());
-            question.setScoringPoints(null); // 导入不含得分点列；简答题不允许走导入
+            question.setScoringPoints(row.type() == TYPE_ESSAY ? row.scoringPoints() : null);
             question.setAnalysis(row.analysis());
             question.setStatus(STATUS_PENDING);
             question.setCreatedAt(now);
@@ -943,7 +1034,18 @@ public class QuestionService {
         example.setCorrectAnswer("B");
         example.setAnalysis("JDK 8 引入红黑树优化链表过长场景。");
         example.setKnowledgePoints("集合框架");
-        return List.of(example);
+
+        QuestionImportModels.ExcelRow essay = new QuestionImportModels.ExcelRow();
+        essay.setContent("请简述 MySQL 索引的作用与使用代价。");
+        essay.setStage("Java 基础");
+        essay.setType("简答");
+        essay.setDifficulty("中等");
+        essay.setCorrectAnswer("索引通过额外的数据结构加速查询，但占用存储空间并使写入变慢。");
+        essay.setAnalysis("从查询加速、空间占用、写入开销三个方面作答。");
+        essay.setScoringPoints("答出索引可加速查询" + System.lineSeparator() + "答出索引占用额外存储空间"
+                + System.lineSeparator() + "答出索引会降低写入性能");
+        essay.setKnowledgePoints("索引");
+        return List.of(example, essay);
     }
 
     /** 导入预览存取（Redis 一次性 token，绑定操作人） */

@@ -62,10 +62,10 @@ public class SubjectService {
                 new LambdaQueryWrapper<Subject>()
                         .orderByAsc(Subject::getSortOrder)
                         .orderByAsc(Subject::getId));
-        Map<Long, Long> stageCounts = toCountMap(subjectMapper.countStagesBySubject());
-        Map<Long, Long> courseCounts = toCountMap(subjectMapper.countCoursesBySubject());
-        Map<Long, Long> routeCounts = toCountMap(subjectMapper.countRoutesBySubject());
-        Map<Long, Long> questionCounts = toCountMap(subjectMapper.countQuestionsBySubject());
+        Map<Long, Long> stageCounts = toCountMap(subjectMapper.countStagesBySubject(), "subjectId");
+        Map<Long, Long> courseCounts = toCountMap(subjectMapper.countCoursesBySubject(), "subjectId");
+        Map<Long, Long> routeCounts = toCountMap(subjectMapper.countRoutesBySubject(), "subjectId");
+        Map<Long, Long> questionCounts = toCountMap(subjectMapper.countQuestionsBySubject(), "subjectId");
 
         // 一次查询装全部阶段与题目数，避免逐学科 N+1
         List<Stage> allStages = stageMapper.selectList(
@@ -73,7 +73,7 @@ public class SubjectService {
                         .orderByAsc(Stage::getSubjectId)
                         .orderByAsc(Stage::getSortOrder)
                         .orderByAsc(Stage::getId));
-        Map<Long, Long> stageQuestionCounts = toCountMap(stageMapper.countQuestionsByStage());
+        Map<Long, Long> stageQuestionCounts = toCountMap(stageMapper.countQuestionsByStage(), "stageId");
         Map<Long, List<StageItemView>> stagesBySubject = new HashMap<>();
         for (Stage stage : allStages) {
             stagesBySubject.computeIfAbsent(stage.getSubjectId(), k -> new ArrayList<>())
@@ -368,9 +368,9 @@ public class SubjectService {
 
     private SubjectView toView(Subject subject) {
         // 单实体转视图：复用 list() 的计数装配代价高，这里按需单查（学科数少，可接受）
-        Map<Long, Long> courseCounts = toCountMap(subjectMapper.countCoursesBySubject());
-        Map<Long, Long> routeCounts = toCountMap(subjectMapper.countRoutesBySubject());
-        Map<Long, Long> questionCounts = toCountMap(subjectMapper.countQuestionsBySubject());
+        Map<Long, Long> courseCounts = toCountMap(subjectMapper.countCoursesBySubject(), "subjectId");
+        Map<Long, Long> routeCounts = toCountMap(subjectMapper.countRoutesBySubject(), "subjectId");
+        Map<Long, Long> questionCounts = toCountMap(subjectMapper.countQuestionsBySubject(), "subjectId");
         List<StageItemView> stages = stageMapper.selectList(new LambdaQueryWrapper<Stage>()
                         .eq(Stage::getSubjectId, subject.getId())
                         .orderByAsc(Stage::getSortOrder).orderByAsc(Stage::getId)).stream()
@@ -383,10 +383,14 @@ public class SubjectService {
                 stages);
     }
 
-    private Map<Long, Long> toCountMap(List<Map<String, Object>> rows) {
+    private Map<Long, Long> toCountMap(List<Map<String, Object>> rows, String idKey) {
         Map<Long, Long> map = new HashMap<>();
         for (Map<String, Object> row : rows) {
-            map.put(((Number) row.get("subjectId")).longValue(), ((Number) row.get("cnt")).longValue());
+            Object id = row.get(idKey);
+            if (id == null) {
+                continue;
+            }
+            map.put(((Number) id).longValue(), ((Number) row.get("cnt")).longValue());
         }
         return map;
     }

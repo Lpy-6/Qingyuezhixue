@@ -8,8 +8,7 @@ import java.util.List;
 
 /**
  * 题库 Excel 导入（A-Q12/A-Q13）两段式载体。
- * 表头：题目 / 阶段 / 类型 / 难度 / 选项A~D / 正确答案 / 解析 / 知识点（可选，逗号分隔，轻悦扩展）。
- * 简答题需页面录入得分点（导入无得分点列，为不违反「简答须带得分点 ≥2」约定，导入行视为无效）。
+ * 表头：题目 / 阶段 / 类型 / 难度 / 选项A~D / 正确答案 / 解析 / 得分点（简答必填，≥2，换行或；分隔）/ 知识点（可选，逗号分隔，轻悦扩展）。
  */
 public final class QuestionImportModels {
 
@@ -27,7 +26,8 @@ public final class QuestionImportModels {
             List<OptionPayload> options,
             String answer,
             String analysis,
-            List<Long> knowledgeNodeIds
+            List<Long> knowledgeNodeIds,
+            List<String> scoringPoints
     ) {
     }
 
@@ -82,6 +82,10 @@ public final class QuestionImportModels {
 
         @ExcelProperty("解析")
         private String analysis;
+
+        /** 简答题得分点：换行或分号分隔，≥2 个；选择题可留空 */
+        @ExcelProperty("得分点")
+        private String scoringPoints;
 
         @ExcelProperty("知识点")
         private String knowledgePoints;
