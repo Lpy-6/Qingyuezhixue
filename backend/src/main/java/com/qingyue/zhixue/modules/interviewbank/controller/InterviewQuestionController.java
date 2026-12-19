@@ -8,6 +8,7 @@ import com.qingyue.zhixue.modules.interviewbank.service.InterviewBankImportServi
 import com.qingyue.zhixue.modules.interviewbank.service.InterviewBankService;
 import com.qingyue.zhixue.modules.system.annotation.OperationLog;
 import com.qingyue.zhixue.modules.system.constant.OperationActions;
+import com.qingyue.zhixue.modules.system.dto.BatchOperationResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
@@ -34,7 +35,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * 面试题库（04 §5.7，A-I01~A-I11 + A-I15，前缀 /api/admin/v1）。
+ * 面试题库（04 §5.7，A-I01~A-I11 + A-I15 + A-I16，前缀 /api/admin/v1）。
  * 权限：录入与 Markdown/Excel 导入走 interview_bank:upload；导出随 interview_bank:edit 校验。
  * 知识库检索测试（source_type=4）为 K5 预留，本期不提供。
  */
@@ -100,6 +101,14 @@ public class InterviewQuestionController {
     public R<Void> delete(@PathVariable Long id) {
         interviewBankService.delete(id);
         return R.ok();
+    }
+
+    @Operation(summary = "A-I16 批量删除面试题", description = "逻辑删除；部分成功语义，不存在的逐条跳过；历史面试靠逐题快照不受影响")
+    @PostMapping("/batch-delete")
+    @PreAuthorize("hasAuthority('interview_bank:delete')")
+    public R<BatchOperationResult> batchDelete(
+            @Valid @RequestBody InterviewBankModels.BatchDeleteRequest request) {
+        return R.ok(interviewBankService.batchDelete(request));
     }
 
     @Operation(summary = "A-I07 Markdown 导入预览", description = ".md 按 #~### 标题切题，≤500 道；返回前 3 道样例 + token")

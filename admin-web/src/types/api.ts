@@ -457,3 +457,80 @@ export interface DimensionItem {
   version: number
   templateCount: number
 }
+
+/** ===== 学员管理（A-U01~A-U09） ===== */
+
+export interface StudentListItem {
+  id: number
+  nickname: string
+  avatar: string | null
+  mobileMasked: string
+  status: number
+  createdAt: string
+  learnDays: number
+  practiceCount: number
+  interviewCount: number
+}
+
+export interface StudentProfile {
+  id: number
+  nickname: string
+  avatar: string | null
+  status: number
+  mobileMasked: string
+  email: string | null
+  gender: number
+  preferredSubjectName: string | null
+  createdAt: string
+  lastLoginAt: string | null
+}
+
+export interface StudentStats {
+  learnDays: number
+  learnedCourseCount: number
+  practiceCount: number
+  correctCount: number
+  /** 正确率（%，含重复练习；无作答为 null） */
+  accuracyRate: number | null
+  practiceDays: number
+  /** 连续学习天数：截至昨日连续每日至少一次有效作答 */
+  streakDays: number
+  interviewCount: number
+  wrongPendingCount: number
+}
+
+export interface StudentLaunchItem {
+  launchedAt: string
+  subjectName: string | null
+  difficulty: number
+  questionCount: number
+  /** 1 进行中 / 2 已完成 / 3 出题失败已退还 */
+  status: number
+  refundedAt: string | null
+}
+
+export interface StudentTodayLaunch {
+  launchedToday: number
+  remainingToday: number
+  dailyQuota: number
+  launches: StudentLaunchItem[]
+}
+
+export interface StudentDetail {
+  profile: StudentProfile
+  stats: StudentStats
+  todayLaunch: StudentTodayLaunch
+}
+
+export interface StudentInterviewItem {
+  id: number
+  startedAt: string
+  subjectName: string | null
+  templateName: string
+  difficulty: number
+  questionCount: number
+  overallScore: number | null
+  /** 1 正常 / 2 降级评分 */
+  scoreMode: number
+  hasReport: boolean
+}

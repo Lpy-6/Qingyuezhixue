@@ -33,8 +33,10 @@ public final class AppConstants {
     /** 创建类接口幂等键有效期（小时，需求 16.1） */
     public static final int IDEMPOTENT_KEY_TTL_HOURS = 24;
 
-    /** access 令牌有效期（小时，需求 16.1） */
-    public static final int ACCESS_TOKEN_TTL_HOURS = 2;
+    /** 学员重置密码长度（A-U09：服务端生成随机短密码，结论 116） */
+    public static final int STUDENT_RESET_PASSWORD_LENGTH = 8;
+
+    /** access 令牌有效期（小时，需求 16.1） */    public static final int ACCESS_TOKEN_TTL_HOURS = 2;
 
     /** refresh 令牌有效期（天，记住我滚动续期） */
     public static final int REFRESH_TOKEN_TTL_DAYS = 14;

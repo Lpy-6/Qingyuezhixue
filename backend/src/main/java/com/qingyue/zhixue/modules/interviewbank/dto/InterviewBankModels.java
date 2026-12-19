@@ -5,6 +5,7 @@ import com.qingyue.zhixue.common.response.FileItemError;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -12,7 +13,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** 面试题库模块 DTO 集合（A-I01~A-I15） */
+/** 面试题库模块 DTO 集合（A-I01~A-I16） */
 public final class InterviewBankModels {
 
     private InterviewBankModels() {
@@ -47,6 +48,13 @@ public final class InterviewBankModels {
         private String tags;
 
         private Integer version;
+    }
+
+    /** A-I16 批量删除 */
+    @Data
+    public static class BatchDeleteRequest {
+        @NotEmpty(message = "ids 不能为空")
+        private List<Long> ids;
     }
 
     /** 面试题列表行（A-I01） */

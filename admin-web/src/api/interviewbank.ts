@@ -1,5 +1,6 @@
 import { get, post, put, del } from '@/api/request'
 import type {
+  BatchOperationResult,
   InterviewExcelPreview,
   InterviewImportPreview,
   InterviewQuestionDetail,
@@ -9,7 +10,7 @@ import type {
   TopicOption,
 } from '@/types/api'
 
-/** 面试题库接口（04 §5.7，A-I01~A-I15；词表 CRUD 在 topic.ts 段） */
+/** 面试题库接口（04 §5.7，A-I01~A-I16；词表 CRUD 在 topic.ts 段） */
 
 export interface InterviewQuestionSavePayload {
   subjectId: number
@@ -63,6 +64,11 @@ export function updateInterviewQuestionStatus(id: number, status: number): Promi
 
 export function deleteInterviewQuestion(id: number): Promise<void> {
   return del(`/interview-questions/${id}`)
+}
+
+/** A-I16 批量删除（部分成功语义，skipped 逐条原因） */
+export function batchDeleteInterviewQuestions(ids: number[]): Promise<BatchOperationResult> {
+  return post('/interview-questions/batch-delete', { ids })
 }
 
 /** Markdown 导入两段式①：按 #~### 标题切题，≤500 道 */

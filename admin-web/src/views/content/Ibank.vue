@@ -32,8 +32,15 @@
         <el-button v-if="canUpload" type="primary" :icon="Plus" @click="openEdit(null)">录入题目</el-button>
       </div>
 
+      <!-- 批量操作条（A-I16） -->
+      <div v-if="canDelete" class="batch-bar" :class="{ show: selection.size > 0 }">
+        <span>已选择 {{ selection.size }} 道面试题</span>
+        <el-button size="small" type="danger" plain @click="onBatchDelete">批量删除</el-button>
+      </div>
+
       <!-- 列表（A-I01） -->
-      <el-table :data="rows" v-loading="loading" empty-text="没有匹配的面试题">
+      <el-table :data="rows" v-loading="loading" empty-text="没有匹配的面试题" @selection-change="onSelectionChange">
+        <el-table-column v-if="canDelete" type="selection" width="42" />
         <el-table-column label="题目" min-width="280">
           <template #default="{ row }">
             <b class="stem" @click="openDetail(row)">{{ row.content }}</b>
@@ -324,6 +331,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Download, Plus, Setting, Upload } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import {
+  batchDeleteInterviewQuestions,
   createInterviewQuestion,
   createInterviewTopic,
   deleteInterviewQuestion,
@@ -366,6 +374,7 @@ const SOURCE_LABELS: Record<number, string> = {
 
 const loading = ref(false)
 const rows = ref<InterviewQuestionListItem[]>([])
+const selection = ref(new Set<number>())
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -562,6 +571,38 @@ async function submitEdit(): Promise<void> {
 }
 
 // ===== 启停 / 删除 =====
+
+function onSelectionChange(selected: InterviewQuestionListItem[]): void {
+  selection.value = new Set(selected.map((row) => row.id))
+}
+
+async function onBatchDelete(): Promise<void> {
+  if (selection.value.size === 0) {
+    ElMessage.warning('请先勾选面试题')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `批量删除选中的 ${selection.value.size} 道面试题？逻辑删除后历史面试场次与报告不受影响。`,
+      '批量删除',
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  try {
+    const result = await batchDeleteInterviewQuestions([...selection.value])
+    const skipText = result.skipped.map((item) => `#${item.id} ${item.reason}`).join('；')
+    ElMessage({
+      type: result.skipped.length ? 'warning' : 'success',
+      message: `已删除 ${result.success} 道${skipText ? `；跳过：${skipText}` : ''}`,
+      duration: 5000,
+    })
+    reload()
+  } catch (error) {
+    handleError(error)
+  }
+}
 
 async function onToggle(row: InterviewQuestionListItem, enabled: boolean): Promise<void> {
   try {
@@ -884,6 +925,20 @@ function handleError(error: unknown): void {
   display: flex;
   justify-content: flex-end;
   margin-top: 14px;
+}
+.batch-bar {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: var(--primary-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--primary-deep);
+  margin-bottom: 12px;
+}
+.batch-bar.show {
+  display: flex;
 }
 .form-grid {
   display: grid;

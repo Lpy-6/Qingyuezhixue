@@ -17,6 +17,7 @@ import com.qingyue.zhixue.modules.interviewbank.mapper.InterviewQuestionMapper;
 import com.qingyue.zhixue.modules.interviewbank.mapper.InterviewTopicMapper;
 import com.qingyue.zhixue.modules.system.annotation.OperationLog;
 import com.qingyue.zhixue.modules.system.constant.OperationActions;
+import com.qingyue.zhixue.modules.system.dto.BatchOperationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 面试题库（A-I01~A-I06、A-I12~A-I15）与 Markdown/Excel 导入（A-I07~A-I10）。
+ * 面试题库（A-I01~A-I06、A-I12~A-I16）与 Markdown/Excel 导入（A-I07~A-I10）。
  * 与刷题题库物理分离（结论 16）；不参与审核流，启停用治理（结论 57）；
  * 知识点与刷题库共用同一棵树（结论 22）；删除不阻断（历史面试靠逐题快照，结论 68）。
  */
@@ -192,6 +193,29 @@ public class InterviewBankService {
     public void delete(Long id) {
         requireQuestion(id);
         interviewQuestionMapper.softDeleteById(id);
+    }
+
+    /** A-I16 批量删除：部分成功语义；删除不阻断，历史面试靠逐题快照不受影响（结论 68） */
+    @Transactional
+    @OperationLog(action = OperationActions.DELETE, targetType = "interview_question",
+            targetName = "'面试题批量删除'", detail = "#result.success() + ' 道成功'")
+    public BatchOperationResult batchDelete(InterviewBankModels.BatchDeleteRequest request) {
+        List<Long> ids = request.getIds().stream().distinct().toList();
+        // 一次查存在集，避免循环单查（开发规范 10）
+        Set<Long> existing = interviewQuestionMapper.selectBatchIds(ids).stream()
+                .map(InterviewQuestion::getId)
+                .collect(Collectors.toSet());
+        List<BatchOperationResult.SkippedItem> skipped = new ArrayList<>();
+        int success = 0;
+        for (Long id : ids) {
+            if (!existing.contains(id)) {
+                skipped.add(new BatchOperationResult.SkippedItem(id, "题目不存在"));
+                continue;
+            }
+            interviewQuestionMapper.softDeleteById(id);
+            success++;
+        }
+        return new BatchOperationResult(success, skipped);
     }
 
     // ==================== A-I12~A-I15 topic 词表 ====================

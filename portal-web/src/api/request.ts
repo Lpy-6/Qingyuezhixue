@@ -13,6 +13,9 @@ export const request = axios.create({
 
 const TOKEN_KEY = 'qingyue.portal.token'
 
+/** 令牌失效（401）时广播，供登录态 store 同步清空（避免绕过 store 直接改本地存储） */
+export const PORTAL_UNAUTHORIZED_EVENT = 'portal:unauthorized'
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
 }
@@ -44,6 +47,7 @@ request.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       clearToken()
+      window.dispatchEvent(new Event(PORTAL_UNAUTHORIZED_EVENT))
     }
     return Promise.reject(error.response?.data ?? error)
   },
