@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
+import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router'
+import { pinia } from '@/store'
 import { useUserStore } from '@/store/user'
+import { useSiteStore } from '@/store/site'
 import PortalLayout from '@/layouts/PortalLayout.vue'
 
 /**
@@ -46,9 +48,13 @@ router.beforeEach((to) => {
   return true
 })
 
-router.afterEach((to) => {
+/** 浏览器标题使用管理端系统设置中的平台名称（P-H04），未加载时回退默认品牌 */
+export function applyDocumentTitle(to: Pick<RouteLocationNormalized, 'meta'>): void {
+  const siteName = useSiteStore(pinia).siteName
   const title = to.meta.title as string | undefined
-  document.title = title ? `${title} · 轻悦智学` : '轻悦智学'
-})
+  document.title = title ? `${title} · ${siteName}` : siteName
+}
+
+router.afterEach(applyDocumentTitle)
 
 export default router

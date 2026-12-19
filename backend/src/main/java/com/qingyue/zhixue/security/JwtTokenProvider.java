@@ -55,6 +55,11 @@ public class JwtTokenProvider {
                 Duration.ofDays(properties.getRefreshTtlDays()), Map.of());
     }
 
+    /** 指定 refresh 有效期（学员端「记住我」14 天 / 不记住 2 小时，D4-13） */
+    public String generateRefresh(LoginUser.Domain domain, Long userId, Duration ttl) {
+        return generate(domain, userId, TYPE_REFRESH, ttl, Map.of());
+    }
+
     /** 解析并校验签名；domain 不匹配视为无效（双端令牌互不通用）。 */
     public Claims parse(String token, LoginUser.Domain domain, String type) {
         Claims claims = Jwts.parser()

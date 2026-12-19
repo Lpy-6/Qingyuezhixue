@@ -56,6 +56,42 @@ public class SubjectService {
                 subjectMapper.countAllQuestions());
     }
 
+    /** P-B01 学员端公开学科列表：仅启用学科，按 sort_order 升序（并列按 id），带启用阶段数 */
+    public List<SubjectBriefView> portalList() {
+        List<Subject> subjects = subjectMapper.selectList(
+                new LambdaQueryWrapper<Subject>()
+                        .eq(Subject::getStatus, 1)
+                        .orderByAsc(Subject::getSortOrder)
+                        .orderByAsc(Subject::getId));
+        if (subjects.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> stageCounts = new HashMap<>();
+        for (Map<String, Object> row : subjectMapper.countStagesBySubject()) {
+            Object subjectId = row.get("subjectId");
+            Object cnt = row.get("cnt");
+            if (subjectId instanceof Number id && cnt instanceof Number count) {
+                stageCounts.put(id.longValue(), count.longValue());
+            }
+        }
+        return subjects.stream().map(subject -> new SubjectBriefView(
+                subject.getId(), subject.getName(), subject.getIcon(), subject.getDescription(),
+                subject.getThemeColor(), subject.getSortOrder(),
+                stageCounts.getOrDefault(subject.getId(), 0L))).toList();
+    }
+
+    /** P-B01 响应项 */
+    public record SubjectBriefView(
+            Long id,
+            String name,
+            String icon,
+            String description,
+            String themeColor,
+            Integer sortOrder,
+            long stageCount
+    ) {
+    }
+
     /** A-S02 学科卡片列表（9 个左右，不分页；按 sort_order 升序，并列时按 id） */
     public List<SubjectView> list() {
         List<Subject> subjects = subjectMapper.selectList(

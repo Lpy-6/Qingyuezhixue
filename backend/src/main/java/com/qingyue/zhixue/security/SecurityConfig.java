@@ -39,6 +39,10 @@ public class SecurityConfig {
                                 "/swagger-ui.html"
                         ).permitAll()
                         .requestMatchers("/api/portal/v1/auth/**").permitAll()
+                        // 学员端站点信息（品牌名/Logo/描述）为公开信息，游客首页与框架渲染需读取（P-H04）
+                        .requestMatchers("/api/portal/v1/site-info").permitAll()
+                        // 学员端公开学科列表（P-B01）：注册/个人中心「技术方向」选择与题库浏览游客态都需要
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/portal/v1/subjects").permitAll()
                         .requestMatchers("/api/admin/v1/auth/**").permitAll()
                         // 站内图片回显（/files/**）：<img> 引用无法携带令牌，公开只读且仅限图片对象
                         .requestMatchers("/files/**").permitAll()

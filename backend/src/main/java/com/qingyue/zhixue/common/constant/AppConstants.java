@@ -41,6 +41,33 @@ public final class AppConstants {
     /** refresh 令牌有效期（天，记住我滚动续期） */
     public static final int REFRESH_TOKEN_TTL_DAYS = 14;
 
+    /** refresh 令牌有效期（小时，未勾选「记住我」：与会话同长，D4-13） */
+    public static final int REFRESH_TOKEN_SHORT_TTL_HOURS = 2;
+
+    /** 短信验证码有效期（分钟，04 §2.12） */
+    public static final int SMS_CODE_TTL_MINUTES = 5;
+
+    /** 短信验证码发送冷却（秒） */
+    public static final int SMS_COOLDOWN_SECONDS = 60;
+
+    /** 同一手机号短信验证码每日上限（次，上海日界） */
+    public static final int SMS_DAILY_LIMIT = 10;
+
+    /** 同一验证码连续校验失败次数上限，达到即失效 */
+    public static final int SMS_MAX_VERIFY_FAIL_COUNT = 5;
+
+    /** 找回密码一次性重置令牌有效期（分钟） */
+    public static final int RESET_TOKEN_TTL_MINUTES = 10;
+
+    /** 找回密码完成后旧令牌失效提醒 */
+    public static final int PASSWORD_MIN_LENGTH = 6;
+    public static final int PASSWORD_MAX_LENGTH = 20;
+
+    /** 学员端通用接口按 IP 限频：窗口内最大请求次数（04 §2.12） */
+    public static final int RATE_LIMIT_WINDOW_SECONDS = 60;
+    public static final int RATE_LIMIT_AUTH_IP_PER_MINUTE = 60;
+    public static final int RATE_LIMIT_SMS_IP_PER_HOUR = 30;
+
     /** 登录连续密码错误锁定阈值（次，双端同规则，04 §2.12） */
     public static final int LOGIN_MAX_FAIL_COUNT = 5;
 

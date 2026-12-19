@@ -105,6 +105,20 @@ public interface StudentMapper extends BaseMapper<Student> {
     @Select("SELECT name FROM subject WHERE id = #{id} AND delete_flag = 0")
     String selectSubjectName(@Param("id") Long id);
 
+    /** 学员端 P-M01：当前学员的第三方绑定列表（逻辑删除自动过滤） */
+    @Select("SELECT id, provider, bound_at AS boundAt FROM student_oauth_binding "
+            + "WHERE student_id = #{studentId} AND delete_flag = 0 ORDER BY bound_at DESC")
+    List<Map<String, Object>> selectOauthBindings(@Param("studentId") Long studentId);
+
+    /** 学员端 P-M05：解除本人第三方绑定（逻辑删除，delete_flag = id 释放 openid 唯一键） */
+    @Update("UPDATE student_oauth_binding SET delete_flag = id, updated_at = UTC_TIMESTAMP() "
+            + "WHERE id = #{bindingId} AND student_id = #{studentId} AND delete_flag = 0")
+    int softDeleteOauthBinding(@Param("studentId") Long studentId, @Param("bindingId") Long bindingId);
+
+    /** 校验学科存在且启用（个人中心「技术方向」与新手引导共用） */
+    @Select("SELECT COUNT(*) FROM subject WHERE id = #{subjectId} AND status = 1 AND delete_flag = 0")
+    long countEnabledSubject(@Param("subjectId") Long subjectId);
+
     /** 删除确认所需的明细规模：练习数 / 面试场数（A-U04 响应） */
     @Select("SELECT (SELECT COUNT(*) FROM practice_record WHERE delete_flag = 0 AND student_id = #{studentId}) "
             + "AS practiceCount, "

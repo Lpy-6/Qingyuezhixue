@@ -14,7 +14,15 @@ export interface PageResult<T> {
   pageSize: number
 }
 
-/** ===== 首页（04 §4.2，P-H01~P-H03） ===== */
+/** ===== 首页（04 §4.2，P-H01~P-H04） ===== */
+/** P-H04 站点信息（公开）：与管理端系统设置同一数据源 */
+export interface SiteInfo {
+  siteName: string
+  siteDescription: string | null
+  logoUrl: string | null
+  defaultAvatar: string | null
+}
+
 export interface PlatformStats {
   /** 精选面试题 = 启用面试题数 */
   interviewQuestionCount: number
